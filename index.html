@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Divisor de archivos TXT</title>
+<meta name="claude:search" content="Herramienta para dividir un archivo de texto TXT en varias partes y descargarlas una a una o juntas en un ZIP. Se elige el archivo y se corta por número de partes, líneas, tamaño o un texto separador. Hoja de papel con líneas de corte sobre fondo bermellón, pensada para móvil. También: text splitter, cortar txt, separar archivo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141110,#fbf3ef);--soft:light-dark(#5e5552,#b9aaa4);--line:light-dark(#8d8380,#75675f);--field:light-dark(#fff,#1f1714);--red:#ff4a1c;--err:light-dark(#b32300,#ff9a7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+.set{padding:24px max(16px,4vw) 28px}
+.out{background:var(--red);color:#141110;padding:24px max(16px,4vw) 40px}
+h1{font:800 clamp(36px,6vw,52px)/1.05 "Sofia Sans Condensed","Arial Narrow",sans-serif;margin:0 0 16px;text-wrap:balance}
+h2{font:800 30px/1.05 "Sofia Sans Condensed","Arial Narrow",sans-serif;margin:0}
+button,input,select,.pick{font:inherit;font-size:16px;min-height:46px;border-radius:6px}
+button,.pick{cursor:pointer;font-weight:600;touch-action:manipulation}
+:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.out :focus-visible{outline-color:#141110}
+.pick{display:block;position:relative;background:var(--red);color:#141110;text-align:center;padding:14px}
+.pick.over{outline:3px dashed var(--ink);outline-offset:3px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#info{margin:10px 0 0;color:var(--soft);overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:22px 0 0}
+legend,.lab{font-weight:600;padding:0;margin:0 0 8px;display:block}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes label{position:relative;border:1.5px solid var(--line);border-radius:6px;min-height:46px;display:grid;place-items:center;cursor:pointer;text-align:center}
+.modes input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.modes label:has(:checked){background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.modes label:has(:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+.f{margin-top:18px}
+.row{display:flex;gap:8px}.row>input{flex:1}
+input[type=text],input[type=number],select{width:100%;border:1.5px solid var(--line);background:var(--field);color:var(--ink);padding:8px 12px}
+.row select{width:96px}.row button{width:52px;flex:none;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:22px;padding:0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red);flex:none}
+#err{color:var(--err);font-weight:600;margin:14px 0 0}#err:empty{display:none}
+.priv{color:var(--soft);font-size:14px;margin:20px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--red);padding-block:12px;z-index:1}
+#zip{background:#141110;color:#fff;border:0;padding:0 20px}
+#zip:disabled{opacity:.5}
+#msg{margin:0 0 10px;font-weight:600}#msg:empty{display:none}
+ol{list-style:none;margin:0;padding:0;background:#fff;color:#141110;box-shadow:0 10px 0 #b92f0b}
+li{padding:18px 16px 14px;position:relative}
+li+li{border-top:2px dashed #141110}
+li+li svg{position:absolute;top:-13px;right:14px;width:26px;height:24px;background:#fff;padding:0 2px}
+li b{display:block;overflow-wrap:anywhere;line-height:1.3}
+li small{font-size:14px;color:#5e5552}
+li p{margin:8px 0 12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.act{display:flex;gap:8px}
+.act button,#more,dialog button{border:1.5px solid #141110;background:#fff;color:#141110;padding:0 16px}
+.act button:first-child{background:#141110;color:#fff;flex:1;max-width:240px}
+#more{width:100%;margin-top:24px}
+dialog{width:min(760px,calc(100vw - 24px));max-height:86dvh;border:0;border-radius:8px;padding:0;background:#fff;color:#141110;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#000a}
+dialog header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:2px dashed #141110}
+dialog header b{overflow-wrap:anywhere}
+pre{margin:0;padding:16px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace}
+@media(min-width:680px){main{grid-template-columns:minmax(280px,38%) minmax(0,1fr)}.set{padding:36px 28px}.out{padding:24px 28px 48px}}
+</style></head><body>
+<main>
+<section class="set">
+<h1>Divide tu archivo TXT</h1>
+<label class="pick" id="drop">Elegir archivo TXT<input type="file" id="file" accept=".txt,text/plain"></label>
+<p id="info" aria-live="polite"></p>
+<fieldset><legend>Dividir por</legend><div class="modes">
+<label><input type="radio" name="mode" id="m-parts" value="parts" checked>Nº de partes</label>
+<label><input type="radio" name="mode" id="m-lines" value="lines">Líneas</label>
+<label><input type="radio" name="mode" id="m-size" value="size">Tamaño</label>
+<label><input type="radio" name="mode" id="m-sep" value="sep">Separador</label>
+</div></fieldset>
+<div class="f" data-for="parts"><label class="lab" for="parts">Cantidad de partes</label><div class="row"><button type="button" data-d="-1" aria-label="Una parte menos">−</button><input type="number" id="parts" min="1" step="1" value="4" inputmode="numeric"><button type="button" data-d="1" aria-label="Una parte más">+</button></div></div>
+<div class="f" data-for="lines"><label class="lab" for="lines">Líneas en cada parte</label><input type="number" id="lines" min="1" step="1" value="10" inputmode="numeric"></div>
+<div class="f" data-for="size"><label class="lab" for="size">Tamaño máximo de cada parte</label><div class="row"><input type="number" id="size" min="0" step="any" value="1" inputmode="decimal"><select id="unit" aria-label="Unidad"><option value="1024">KB</option><option value="1048576">MB</option></select></div></div>
+<div class="f" data-for="sep"><label class="lab" for="sep">Cortar donde aparezca este texto</label><input type="text" id="sep" value="Capítulo" autocapitalize="off" autocorrect="off" spellcheck="false"><label class="chk"><input type="checkbox" id="keep" checked>Conservar ese texto al inicio de cada parte</label></div>
+<label class="chk" data-for="parts size"><input type="checkbox" id="whole" checked>Evitar cortar líneas a la mitad</label>
+<div class="f"><label class="lab" for="name">Nombre de las partes</label><input type="text" id="name" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+<p id="err" role="alert"></p>
+<p class="priv">El archivo se procesa en tu dispositivo; no se sube a ningún servidor.</p>
+</section>
+<section class="out">
+<div class="top"><h2 id="count" aria-live="polite"></h2><button type="button" id="zip">Descargar todo (ZIP)</button></div>
+<p id="msg" role="status"></p>
+<ol id="list"></ol>
+<button type="button" id="more" hidden>Mostrar más partes</button>
+</section>
+</main>
+<dialog id="view" aria-labelledby="vt"><header><b id="vt"></b><button type="button" id="close">Cerrar</button></header><pre id="vp" tabindex="0"></pre></dialog>
+<script>
+{
+const $=i=>document.getElementById(i), enc=new TextEncoder(), MAX=2000, PAGE=50;
+const nf=new Intl.NumberFormat('es',{maximumFractionDigits:1});
+const human=b=>b<1024?nf.format(b)+' B':b<1048576?nf.format(b/1024)+' KB':nf.format(b/1048576)+' MB';
+const plural=(n,a,b)=>nf.format(n)+' '+(n===1?a:b);
+const mode=()=>document.querySelector('[name=mode]:checked').value;
+let data=new Uint8Array(), parts=[], shown=0;
+
+/* ---------- Lectura: todo se trabaja como bytes UTF-8 ---------- */
+const NOT_TEXT='Ese archivo no parece ser de texto. Elige un archivo .txt.';
+function isUtf8(b){
+  try{
+    const d=new TextDecoder('utf-8',{fatal:true});
+    for(let i=0;i<b.length;i+=1<<20)d.decode(b.subarray(i,i+(1<<20)),{stream:true});
+    d.decode();return true;
+  }catch{return false}
+}
+function toUtf8(b){
+  const conv=e=>enc.encode(new TextDecoder(e).decode(b));
+  if(b[0]===0xFF&&b[1]===0xFE)return conv('utf-16le');
+  if(b[0]===0xFE&&b[1]===0xFF)return conv('utf-16be');
+  const head=b.subarray(0,4096);let even=0,odd=0;
+  head.forEach((x,i)=>{if(!x)i%2?odd++:even++});
+  if(even||odd){
+    if(!even&&odd>head.length/8)return conv('utf-16le');
+    if(!odd&&even>head.length/8)return conv('utf-16be');
+    throw Error(NOT_TEXT);
+  }
+  return isUtf8(b)?b:conv('windows-1252');
+}
+
+/* ---------- División ---------- */
+const NL=10, isSpace=c=>c===32||c===9||c===NL;
+const charStart=(b,i)=>{while(i>0&&i<b.length&&(b[i]&0xC0)===0x80)i--;return i};
+const tooMany=()=>Error(`Saldrían más de ${nf.format(MAX)} partes. Usa un valor que genere menos.`);
+// Corte más cercano a "at" (justo después de un byte que cumpla ok), a menos de "reach" bytes
+function nearest(b,at,reach,ok){
+  for(let d=0;d<reach;d++){
+    if(at-d>0&&ok(b[at-d-1]))return at-d;
+    if(at+d<b.length&&ok(b[at+d-1]))return at+d;
+  }
+  return -1;
+}
+function split(b,o){
+  const cuts=[], n=b.length, out=[];
+  const add=c=>{if(cuts.length>=MAX-1)throw tooMany();cuts.push(c)};
+  if(o.mode==='parts'){
+    if(o.n>MAX)throw tooMany();
+    const t=n/o.n;
+    for(let i=1;i<o.n;i++){
+      const at=Math.round(i*t);let c=-1;
+      if(o.whole){c=nearest(b,at,t/2,x=>x===NL);if(c<0)c=nearest(b,at,t/2,isSpace)}
+      add(c<0?charStart(b,at):c);
+    }
+  }else if(o.mode==='lines'){
+    let k=0;
+    for(let i=b.indexOf(NL);i>=0&&i+1<n;i=b.indexOf(NL,i+1))if(++k===o.n){add(i+1);k=0}
+  }else if(o.mode==='size'){
+    let s=0;
+    while(n-s>o.n){
+      let e=0;
+      if(o.whole){
+        e=b.subarray(s,s+o.n).lastIndexOf(NL)+1;
+        if(!e){e=o.n;while(e>0&&!isSpace(b[s+e-1]))e--}
+      }
+      s=e?s+e:charStart(b,s+o.n);add(s);
+    }
+  }else{
+    const p=enc.encode(o.sep);let s=0,found=0;
+    const blank=(x,y)=>{for(;x<y;x++)if(!isSpace(b[x])&&b[x]!==13)return false;return true};
+    const push=(x,y)=>{if(blank(x,y))return;if(out.length>=MAX)throw tooMany();out.push(b.subarray(x,y))};
+    for(let i=b.indexOf(p[0]);i>=0;){
+      let j=1;while(j<p.length&&b[i+j]===p[j])j++;
+      if(j===p.length){found++;push(s,i);s=o.keep?i:i+j;i=b.indexOf(p[0],i+j)}
+      else i=b.indexOf(p[0],i+1);
+    }
+    push(s,n);
+    if(!found)throw Error('Ese texto no aparece en el archivo. Se distinguen mayúsculas y acentos.');
+    if(!out.length)throw Error('Al quitar el separador no queda texto.');
+    return out;
+  }
+  let s=0;
+  for(const c of [...cuts,n]){if(c>s)out.push(b.subarray(s,c));s=Math.max(s,c)}
+  return out;
+}
+const lineCount=b=>{let k=0;for(let i=b.indexOf(NL);i>=0;i=b.indexOf(NL,i+1))k++;return k+(b.length&&b[b.length-1]!==NL?1:0)};
+const text=(b,max)=>new TextDecoder().decode(b.subarray(0,max),{stream:true});
+
+/* ---------- ZIP sin compresión ---------- */
+const T=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
+const crc=b=>{let c=-1;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0};
+function zip(files){
+  const now=new Date(), time=now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1,
+    date=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate();
+  const rec=f=>{const a=new Uint8Array(f.reduce((s,[z])=>s+z,0)),v=new DataView(a.buffer);let p=0;
+    for(const[z,x]of f){z===2?v.setUint16(p,x,true):v.setUint32(p,x,true);p+=z}return a};
+  const body=[],dir=[];let off=0,dl=0;
+  for(const{name,bytes}of files){
+    const nm=enc.encode(name),c=[[2,20],[2,0x800],[2,0],[2,time],[2,date],[4,crc(bytes)],[4,bytes.length],[4,bytes.length],[2,nm.length],[2,0]];
+    const h=rec([[4,0x04034b50],...c]), d=rec([[4,0x02014b50],[2,20],...c,[2,0],[2,0],[2,0],[4,0],[4,off]]);
+    body.push(h,nm,bytes);dir.push(d,nm);off+=h.length+nm.length+bytes.length;dl+=d.length+nm.length;
+  }
+  return new Blob([...body,...dir,rec([[4,0x06054b50],[2,0],[2,0],[2,files.length],[2,files.length],[4,dl],[4,off],[2,0]])],{type:'application/zip'});
+}
+
+/* ---------- Descarga: normal, o la de Claude cuando la página vive allí ---------- */
+const hosted=!!window.claude?.use, dl=hosted?window.claude.use('downloads'):null;
+dl?.catch(()=>{});
+async function save(filename,blob){
+  $('msg').textContent='';
+  if(!hosted){
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return;
+  }
+  try{
+    const d=await dl;if(!d)throw{code:'unavailable'};
+    await d.save({filename,data:blob});
+    $('msg').textContent='Guardado: '+filename;
+  }catch(e){
+    $('msg').textContent=e?.code==='declined'?'Descarga cancelada.':e?.code==='rate_limited'?'Hay otra descarga pendiente. Espera un momento y vuelve a intentarlo.':'Aquí no se puede descargar. Abre la página en el navegador e inténtalo de nuevo.';
+  }
+}
+
+/* ---------- Interfaz ---------- */
+const base=()=>$('name').value.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,80)||'archivo';
+const nameOf=i=>`${base()}_parte_${String(i+1).padStart(Math.max(2,String(parts.length).length),'0')}.txt`;
+const blobOf=i=>new Blob([parts[i]],{type:'text/plain;charset=utf-8'});
+const CUT='<svg viewBox="0 0 26 24" fill="none" stroke="#141110" stroke-width="2" aria-hidden="true"><circle cx="20" cy="6" r="3.5"/><circle cx="20" cy="18" r="3.5"/><path d="M17 8 3 18M17 16 3 6"/></svg>';
+function more(){
+  const end=Math.min(parts.length,shown+PAGE);
+  for(let i=shown;i<end;i++){
+    const li=document.createElement('li');
+    li.innerHTML=(i?CUT:'')+'<b></b><small></small><p></p><div class="act"><button type="button" data-a="save">Descargar</button><button type="button" data-a="view">Ver</button></div>';
+    li.dataset.i=i;
+    li.querySelector('b').textContent=nameOf(i);
+    li.querySelector('small').textContent=human(parts[i].length)+', '+plural(lineCount(parts[i]),'línea','líneas');
+    li.querySelector('p').textContent=text(parts[i],300).trim();
+    li.querySelectorAll('button').forEach(b=>b.setAttribute('aria-label',b.textContent+' parte '+(i+1)));
+    $('list').append(li);
+  }
+  shown=end;$('more').hidden=shown>=parts.length;
+}
+function options(){
+  const m=mode(), v=m==='sep'?0:+$(m).value;
+  if(m==='sep'){if(!$('sep').value)throw Error('Escribe el texto donde quieres cortar.')}
+  else if(m==='size'){if(!(v*$('unit').value>=16))throw Error('Escribe un tamaño mayor que cero.')}
+  else if(!(Number.isInteger(v)&&v>0))throw Error('Escribe un número entero mayor que cero.');
+  return{mode:m,n:m==='size'?Math.floor(v*$('unit').value):v,sep:$('sep').value,keep:$('keep').checked,whole:$('whole').checked};
+}
+function run(){
+  document.querySelectorAll('[data-for]').forEach(e=>e.hidden=!e.dataset.for.split(' ').includes(mode()));
+  $('err').textContent=$('msg').textContent='';
+  try{parts=split(data,options())}catch(e){parts=[];$('err').textContent=e.message}
+  $('list').replaceChildren();shown=0;more();
+  $('count').textContent=parts.length?plural(parts.length,'parte','partes'):'Sin partes';
+  $('zip').disabled=!parts.length;
+}
+const KEY='divisor-txt', IDS=['parts','lines','size','unit','sep','keep','whole'];
+function remember(){try{localStorage.setItem(KEY,JSON.stringify({mode:mode(),v:IDS.map(i=>$(i).type==='checkbox'?$(i).checked:$(i).value)}))}catch{}}
+function restore(){try{
+  const s=JSON.parse(localStorage.getItem(KEY));if(!s)return;
+  IDS.forEach((i,k)=>{const e=$(i);e.type==='checkbox'?e.checked=s.v[k]:e.value=s.v[k]});
+  $('m-'+s.mode).checked=true;
+}catch{}}
+let job=0;
+async function load(f){
+  if(!f)return;
+  const id=++job;$('info').textContent='Leyendo '+f.name+'…';$('err').textContent='';
+  try{
+    const b=toUtf8(new Uint8Array(await f.arrayBuffer()));
+    if(id!==job)return;
+    if(!b.length)throw Error('El archivo está vacío.');
+    data=b;$('name').value=f.name.replace(/\.[^.]+$/,'');
+    describe(f.name);run();
+  }catch(e){
+    if(id!==job)return;
+    describe(current);
+    $('err').textContent=e.message===NOT_TEXT||e.message==='El archivo está vacío.'?e.message:'No se pudo leer el archivo. Puede ser demasiado grande para este dispositivo.';
+  }
+}
+let current='';
+function describe(n){current=n;$('info').textContent=n+': '+human(data.length)+', '+plural(lineCount(data),'línea','líneas')}
+let timer;const later=()=>{clearTimeout(timer);timer=setTimeout(()=>{remember();run()},200)};
+document.querySelectorAll('.set input:not([type=file]),.set select').forEach(e=>e.addEventListener('input',later));
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{$('parts').value=Math.max(1,(Math.floor(+$('parts').value)||0)+ +b.dataset.d);later()});
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files[0])});
+$('more').onclick=more;
+$('list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const i=+b.closest('li').dataset.i;
+  if(b.dataset.a==='save')return save(nameOf(i),blobOf(i));
+  const L=100000;
+  $('vt').textContent=nameOf(i);
+  $('vp').textContent=text(parts[i],L)+(parts[i].length>L?'\n\n[Vista recortada. La descarga incluye la parte completa.]':'');
+  $('view').showModal();$('vp').scrollTop=0;
+};
+$('close').onclick=()=>$('view').close();
+$('view').onclick=e=>{if(e.target===$('view'))$('view').close()};
+$('zip').onclick=()=>save(base()+'_partes.zip',zip(parts.map((bytes,i)=>({name:nameOf(i),bytes}))));
+
+const demo=['La carta','El viaje','La tormenta','El faro','El regreso'].map((t,i)=>`Capítulo ${i+1}. ${t}\n`+[
+ 'Aquella mañana el puerto amaneció cubierto de niebla.','Nadie esperaba noticias, pero el cartero llamó dos veces.','Marina guardó el sobre sin abrirlo y salió a caminar.','En el muelle, los pescadores hablaban en voz baja.','El reloj de la plaza marcaba las siete y cuarto.','Al volver, la puerta estaba abierta.'].join('\n')+'\n').join('\n');
+data=enc.encode(demo);$('name').value='ejemplo';describe('Texto de ejemplo');
+restore();run();
+}
+</script></body></html>
